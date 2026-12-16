@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mijn tuin</title>
+<meta name="claude:search" content="Een rustige tuinapp in het Nederlands die laat zien welke tuinklusjes je vandaag moet doen. Je ziet je planten met eenvoudige verzorgtips, vinkt klusjes af en kunt een foto maken om een plant te laten herkennen. Lijkt op een eenvoudige plantenverzorgings-app of tuinagenda, met groene tinten en grote knoppen.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef3ea,#101a14);--card:light-dark(#ffffff,#18261d);--ink:light-dark(#17301f,#e6efe7);--soft:light-dark(#5c7264,#9db3a3);
+--leaf:light-dark(#2f7a4a,#6cc08a);--deep:light-dark(#1d5a35,#0c2416);--sun:#f2b84b;--line:light-dark(#dbe6dc,#2a3b30);--done:light-dark(#e3eee5,#1d2e23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,label:focus-within{outline:3px solid var(--sun);outline-offset:2px}
+.app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+header{background:var(--deep);color:#fff;padding:22px 20px 26px;position:relative;overflow:hidden}
+header svg.hills{position:absolute;inset:auto 0 0 0;width:100%;height:60px}
+header .top{display:flex;justify-content:space-between;align-items:center;position:relative}
+header small{opacity:.85;font-size:15px}
+header h1{margin:6px 0 0;font-size:34px;line-height:1.05;font-weight:800;position:relative}
+.pill{background:rgba(255,255,255,.14);border:0;border-radius:99px;padding:8px 14px;color:#fff;font-size:15px;min-height:40px}
+main{flex:1;padding:18px 16px 110px}
+h2{font-size:20px;margin:22px 4px 10px}
+.task{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:0 1px 0 var(--line);border:0;width:100%;text-align:start}
+.task .ic{border:0;width:56px;height:56px;flex:none;border-radius:16px;background:var(--done);display:grid;place-items:center}
+.task b{display:block;font-size:18px}
+.task span{color:var(--soft);font-size:15px}
+.check{margin-left:auto;width:44px;height:44px;flex:none;border-radius:50%;border:2.5px solid var(--leaf);background:none;display:grid;place-items:center}
+.task.is-done{opacity:.6}.task.is-done b{text-decoration:line-through}
+.task.is-done .check{background:var(--leaf)}
+.calm{background:var(--card);border-radius:20px;padding:24px;text-align:center}
+.calm b{display:block;font-size:20px;margin-top:8px}
+.soon{list-style:none;padding:0;margin:0;background:var(--card);border-radius:20px}
+.soon li{display:flex;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.soon li:last-child{border:0}.soon em{font-style:normal;color:var(--soft);white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.plant{background:var(--card);border-radius:20px;padding:12px;border:0;text-align:start}
+.plant .pic{aspect-ratio:1;border-radius:14px;background:var(--done);display:grid;place-items:center;overflow:hidden}
+.plant .pic img{width:100%;height:100%;object-fit:cover}
+.plant b{display:block;margin-top:8px;font-size:17px}
+.plant span{font-size:14px;color:var(--soft)}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+nav button{border:0;background:none;border-radius:14px;padding:6px 4px;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;color:var(--soft)}
+nav button[aria-current=page]{background:var(--done);color:var(--leaf);font-weight:800}
+.sheet{position:fixed;inset:0;background:rgba(10,25,15,.45);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.sheet.open{display:flex}
+.sheet>div{background:var(--card);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom,0px));max-height:88%;overflow:auto}
+.sheet h3{font-size:26px;line-height:1.1;margin:4px 0 6px}
+.steps{padding-left:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:12px;margin:12px 0}
+.steps li::before{content:counter(s);flex:none;width:32px;height:32px;border-radius:50%;background:var(--done);color:var(--leaf);font-weight:800;display:grid;place-items:center}
+.btn{display:block;width:100%;border:0;border-radius:16px;min-height:54px;font-weight:800;font-size:18px;background:var(--leaf);color:#fff;margin-top:12px}
+.btn.ghost{background:var(--done);color:var(--ink)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.facts div{background:var(--done);border-radius:14px;padding:10px;text-align:center;font-size:15px}
+.facts b{display:block;font-size:13px;color:var(--soft);font-weight:700}
+.year{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:8px}
+.year i{height:26px;border-radius:6px;background:var(--done);font-style:normal;font-size:12px;display:grid;place-items:center;color:var(--soft)}
+.year i.on{background:var(--leaf);color:#fff}.year i.now{outline:2px solid var(--sun)}
+.jobs{margin:6px 0 0;padding-left:20px}.jobs li{margin:4px 0}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--card);border:2.5px dashed var(--line);border-radius:24px;min-height:260px;text-align:center;padding:24px;cursor:pointer}
+.drop img{max-width:100%;max-height:260px;border-radius:16px}
+.note{background:var(--card);border-radius:18px;padding:16px;margin-top:14px;font-size:16px;display:flex;gap:12px}
+.note svg{flex:none}
+.match{background:var(--card);border-radius:20px;padding:18px;margin-top:14px}
+.bar{height:10px;border-radius:9px;background:var(--done);margin:8px 0 2px}.bar i{display:block;height:100%;border-radius:9px;background:var(--leaf)}
+.other{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:16px;color:var(--soft)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:99px;display:none;gap:10px;align-items:center;z-index:6;font-size:16px;white-space:nowrap}
+.toast.show{display:flex}.toast button{border:0;background:none;color:var(--sun);font-weight:800;min-height:40px}
+.demo{font-size:14px;color:var(--soft);text-align:center;margin:22px 0 0}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+@media(prefers-reduced-motion:no-preference){.task,.check{transition:opacity .2s,background .2s}}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d5a35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mijn tuin">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="top"><small id="date"></small><button class="pill" id="privBtn" type="button">Instellingen</button></div>
+  <h1 id="title">Vandaag</h1>
+  <svg class="hills" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 Q70 10 150 34 T300 28 T400 30 V60 H0Z" fill="rgba(255,255,255,.08)"/><path d="M0 52 Q90 30 200 48 T400 44 V60 H0Z" fill="var(--bg)"/></svg>
+</header>
+<main id="view"></main>
+</div>
+<nav><div>
+  <button type="button" id="nav-vandaag" data-v="vandaag"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Vandaag</button>
+  <button type="button" id="nav-planten" data-v="planten"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21V11"/><path d="M12 12C12 7 8 4 4 4c0 5 3 8 8 8zM12 15c0-4 3-7 8-7 0 4-3 7-8 7z"/></svg>Mijn planten</button>
+  <button type="button" id="nav-toevoegen" data-v="toevoegen"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M9 7l1.5-3h3L15 7"/></svg>Toevoegen</button>
+</div></nav>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div id="sheetBody"></div></div>
+<div class="toast" id="toast"><span id="toastText"></span><button type="button" id="undo">Ongedaan maken</button></div>
+<input type="file" id="photo" accept="image/*">
+<input type="file" id="terug" accept="application/json,.json">
+
+<script>
+{
+const M=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const MF=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+// Kleur van de bloem / het blad per plant, voor de tekening
+const ART={
+ lavendel:{f:'#8b6bc9',l:'#7f9c7a',k:'spike'},
+ hortensia:{f:'#6f9be0',l:'#3f8a52',k:'ball'},
+ roos:{f:'#e0485a',l:'#3f7d4a',k:'rose'},
+ vlinderstruik:{f:'#b05cc4',l:'#5e8a5a',k:'spike'},
+ olijf:{f:'#8aa37a',l:'#6f8f66',k:'tree'},
+ buxus:{f:'#3f7d4a',l:'#2f6a3c',k:'bush'},
+ rozemarijn:{f:'#7aa0d6',l:'#4f7a5a',k:'spike'},
+ pioen:{f:'#f08aa8',l:'#3f8a52',k:'ball'}
+};
+// Plantenkennis in gewone woorden. Maanden: 1 = januari.
+const LIB={
+ lavendel:{naam:'Lavendel',latijn:'Lavandula',kort:'Paarse geurende bloemen. Houdt van zon en kan goed tegen droogte.',zon:'Veel zon',water:'Weinig',voeding:'Niet nodig',
+  taken:[{id:'lav-knip',wat:'Bloemen afknippen',m:[8],stappen:['Wacht tot de meeste bloemen bruin zijn.','Knip de stelen met bloem eraf, net boven het groene blad.','Klaar. Zo blijft de plant mooi rond.']},
+         {id:'lav-snoei',wat:'Plant iets inkorten',m:[4],stappen:['Knip de plant ongeveer een derde korter.','Knip alleen in het groene deel, niet in het kale bruine hout.','Het kale hout groeit namelijk niet meer aan.']}]},
+ hortensia:{naam:'Hortensia',latijn:'Hydrangea macrophylla',kort:'Grote bolle bloemen. Houdt van halfschaduw en veel water.',zon:'Halfschaduw',water:'Veel',voeding:'In het voorjaar',
+  taken:[{id:'hor-knip',wat:'Oude bloemen afknippen',m:[3,4],stappen:['Laat de oude bloemen de hele winter staan. Ze beschermen tegen vorst.','Knip in het voorjaar de bruine bloem eraf, net boven de eerste twee dikke knoppen.','Laat de rest van de tak staan. Daar komen de nieuwe bloemen aan.']},
+         {id:'hor-voed',wat:'Voeding geven',m:[4],stappen:['Koop plantenvoeding voor hortensia (tuincentrum).','Strooi een handje rond de plant, niet tegen de stam.','Geef daarna goed water.']}]},
+ roos:{naam:'Roos',latijn:'Rosa',kort:'Klassieke bloem met stekels. Wil zon en een beetje zorg.',zon:'Veel zon',water:'Gemiddeld',voeding:'Voorjaar en zomer',
+  taken:[{id:'roo-vorst',wat:'Voet beschermen tegen vorst',m:[12,1],stappen:['Pak een paar handen dode bladeren of compost.','Leg die als een hoopje rond de onderkant van de roos.','Haal het in maart weer weg.']},
+         {id:'roo-snoei',wat:'Snoeien',m:[3],stappen:['Knip dode en dunne takken helemaal weg.','Knip de andere takken in tot ongeveer 30 cm hoog.','Knip schuin, net boven een knopje.']},
+         {id:'roo-voed',wat:'Voeding geven',m:[4,6],stappen:['Koop rozenvoeding (tuincentrum).','Strooi een handje rond de plant.','Geef daarna goed water.']}]},
+ vlinderstruik:{naam:'Vlinderstruik',latijn:'Buddleja',kort:'Lange paarse bloemtrossen waar vlinders op af komen. Groeit snel.',zon:'Veel zon',water:'Gemiddeld',voeding:'Niet nodig',
+  taken:[{id:'vli-snoei',wat:'Flink terugknippen',m:[3],stappen:['Schrik niet: deze plant mag heel kort.','Knip alle takken af tot ongeveer kniehoogte.','In de zomer is hij weer groot.']}]},
+ olijf:{naam:'Olijfboom (in pot)',latijn:'Olea europaea',kort:'Zilvergroen boompje uit het zuiden. Kan slecht tegen strenge vorst.',zon:'Veel zon',water:'Weinig',voeding:'In de zomer',
+  taken:[{id:'oli-vorst',wat:'Beschermen tegen vorst',m:[12,1,2],stappen:['Zet de pot tegen de muur van het huis.','Wikkel de pot in een oude deken of jutezak.','Vriest het harder dan -5 graden? Doe ook een vlies om de kruin.']},
+         {id:'oli-voed',wat:'Voeding geven',m:[5,7],stappen:['Gebruik plantenvoeding voor potplanten.','Doe het in de gieter, volg de maat op de fles.','Geef het water gewoon aan de plant.']}]},
+ buxus:{naam:'Buxus',latijn:'Buxus sempervirens',kort:'Klein groen struikje, vaak als randje of bolletje.',zon:'Zon of schaduw',water:'Gemiddeld',voeding:'In het voorjaar',
+  taken:[{id:'bux-knip',wat:'In vorm knippen',m:[6,9],stappen:['Kies een bewolkte dag, dan verbrandt het blad niet.','Knip met een heggenschaar de uitstekende puntjes eraf.','Veeg het knipsel weg.']},
+         {id:'bux-rups',wat:'Kijken naar rupsen',m:[5,7],stappen:['Kijk binnenin de struik.','Zie je spinsel of groene rupsjes? Dat is de buxusmot.','Haal ze eruit of vraag raad in het tuincentrum.']}]},
+ rozemarijn:{naam:'Rozemarijn',latijn:'Salvia rosmarinus',kort:'Geurend keukenkruid met kleine blauwe bloemetjes.',zon:'Veel zon',water:'Weinig',voeding:'Niet nodig',
+  taken:[{id:'roz-knip',wat:'Iets inkorten',m:[5],stappen:['Knip na de bloei de toppen eraf.','Knip niet in het kale houtige deel.','De toppen kun je gebruiken in de keuken.']}]},
+ pioen:{naam:'Pioenroos',latijn:'Paeonia',kort:'Grote zachte bloemen in mei en juni. Komt elk jaar terug.',zon:'Zon',water:'Gemiddeld',voeding:'In het voorjaar',
+  taken:[{id:'pio-knip',wat:'Oude stelen afknippen',m:[10],stappen:['Wacht tot het blad geel of bruin is.','Knip alle stelen af vlak boven de grond.','Gooi ze bij het groenafval.']}]}
+};
+const VOORBEELD=['lavendel','hortensia','roos','vlinderstruik','olijf','buxus'];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+let tuin=store.get('tuin-planten',[]);
+let done=store.get('tuin-klaar',{});
+let sleutel=store.get('tuin-sleutel','');
+const now=new Date(),mon=now.getMonth()+1,yr=now.getFullYear();
+const save=()=>{const ok=store.set('tuin-planten',tuin)&&store.set('tuin-klaar',done);if(!ok)melding('Je telefoon is vol. Haal een plant met foto weg.')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const view=$('view');
+// Planten die niet in ons lijstje staan krijgen algemene uitleg
+function info(p){
+ if(LIB[p.soort])return LIB[p.soort];
+ return {naam:p.naam||'Onbekende plant',latijn:p.latijn||'',kort:'Voor deze plant hebben we nog geen simpele uitleg. Vraag in het tuincentrum wat hij nodig heeft.',zon:'Onbekend',water:'Onbekend',voeding:'Onbekend',taken:[]};
+}
+// Pl@ntNet geeft een Latijnse naam. Zoek die in ons lijstje (eerst hele naam, dan het eerste woord).
+function zoekSoort(wet){
+ const w=wet.toLowerCase();
+ for(const k in LIB){const l=LIB[k].latijn.toLowerCase();if(w===l||w.startsWith(l+' '))return k}
+ for(const k in LIB){if(w.split(' ')[0]===LIB[k].latijn.toLowerCase().split(' ')[0])return k}
+ return null;
+}
+
+function art(soort,size){
+ const a=ART[soort]||{f:'#9bb59a',l:'#5e8a5a',k:'bush'},s=size||40;let top='';
+ if(a.k==='spike')top=[14,20,26].map((x,i)=>`<ellipse cx="${x}" cy="${12+(i%2)*3}" rx="3" ry="8" fill="${a.f}"/>`).join('');
+ if(a.k==='ball')top=`<circle cx="20" cy="15" r="9" fill="${a.f}"/><circle cx="16" cy="13" r="3" fill="#fff" opacity=".25"/>`;
+ if(a.k==='rose')top=`<circle cx="20" cy="14" r="7.5" fill="${a.f}"/><path d="M16 14a4 4 0 018 0" stroke="#fff" stroke-opacity=".4" stroke-width="1.5" fill="none"/>`;
+ if(a.k==='tree')top=`<ellipse cx="20" cy="14" rx="11" ry="8" fill="${a.f}"/>`;
+ if(a.k==='bush')top=`<circle cx="20" cy="18" r="9" fill="${a.f}"/>`;
+ return `<svg width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="36" rx="11" ry="2.5" fill="#000" opacity=".12"/><path d="M20 35V20" stroke="${a.l}" stroke-width="2.5"/><path d="M20 28c-5 0-8-3-9-6 5 0 8 2 9 6zM20 26c4 0 7-2 8-5-4 0-7 1-8 5z" fill="${a.l}"/>${top}</svg>`;
+}
+function takenNu(){
+ const out=[];tuin.forEach(p=>info(p).taken.forEach(t=>{if(t.m.includes(mon))out.push({p,t,key:p.id+':'+t.id+':'+yr})}));return out;
+}
+function binnenkort(){
+ const out=[];for(let d=1;d<=3;d++){const m=(mon-1+d)%12+1;tuin.forEach(p=>info(p).taken.forEach(t=>{if(t.m[0]===m&&!t.m.includes(mon))out.push({p,t,m})}))}return out.slice(0,4);
+}
+function vandaag(){
+ if(!tuin.length){$('title').textContent='Welkom';
+  view.innerHTML=`<div class="calm">${art('roos',72)}<b>Je tuin is nog leeg</b>Maak een foto van een plant, dan zoekt de app uit wat het is.</div>
+  <button class="btn" type="button" data-go="toevoegen">Eerste plant toevoegen</button>
+  <button class="btn ghost" type="button" id="voorbeeld">Eerst proberen met voorbeeldplanten</button>`;return}
+ const ts=takenNu(),open=ts.filter(x=>!done[x.key]).length;
+ $('title').textContent=open?`${open} ${open===1?'klusje':'klusjes'} te doen`:'Niets te doen';
+ let h='';
+ if(!ts.length)h+=`<div class="calm">${art('buxus',64)}<b>Geniet van je tuin</b>Deze maand hoef je niets te doen.</div>`;
+ else{
+  if(!open)h+=`<div class="calm">${art('roos',64)}<b>Alles gedaan, goed bezig</b>Je tuin is weer verzorgd.</div><h2>Gedaan</h2>`;
+  h+=ts.map(x=>`<div class="task${done[x.key]?' is-done':''}"><button type="button" class="ic" data-open="${x.key}" aria-label="Uitleg ${esc(x.t.wat)}">${art(x.p.soort,44)}</button><button type="button" data-open="${x.key}" style="border:0;background:none;text-align:start;padding:0;flex:1"><b>${esc(x.t.wat)}</b><span>${esc(info(x.p).naam)} · tik voor uitleg</span></button><button type="button" class="check" data-tick="${x.key}" aria-label="Afvinken"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></button></div>`).join('');
+ }
+ const bk=binnenkort();
+ if(bk.length)h+=`<h2>Binnenkort</h2><ul class="soon">${bk.map(x=>`<li><span>${esc(x.t.wat)} · ${esc(info(x.p).naam)}</span><em>${MF[x.m-1]}</em></li>`).join('')}</ul>`;
+ h+=`<button class="btn ghost" type="button" id="agenda" style="margin-top:22px">Herinneringen in mijn agenda zetten</button>`;
+ view.innerHTML=h;
+}
+function planten(){
+ $('title').textContent='Mijn planten';
+ if(!tuin.length){view.innerHTML=`<div class="calm">${art('lavendel',64)}<b>Nog geen planten</b>Tik onderin op Toevoegen.</div>`;return}
+ view.innerHTML=`<div class="grid">${tuin.map(p=>`<button type="button" class="plant" data-plant="${p.id}"><div class="pic">${p.foto?`<img src="${p.foto}" alt="">`:art(p.soort,110)}</div><b>${esc(info(p).naam)}</b><span>${esc(info(p).zon)}</span></button>`).join('')}</div><p class="demo">${tuin.length} ${tuin.length===1?'plant':'planten'}</p>`;
+}
+let foto=null,klein=null,uitslag=null,fout='';
+function toevoegen(){
+ $('title').textContent='Plant toevoegen';
+ if(!foto){view.innerHTML=`<label class="drop" for="photo" tabindex="0"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--leaf)" stroke-width="1.6"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M9 7l1.5-3h3L15 7"/></svg><b style="font-size:20px">Maak een foto van de plant</b><span style="color:var(--soft)">Zorg dat een blad of bloem goed te zien is</span></label>
+ <div class="note">${shield()}<span>Je foto blijft op je telefoon tot jij zelf op <b>Herken</b> tikt.</span></div>
+ <button class="btn ghost" type="button" id="kies">Ik weet de naam al</button>`;return}
+ if(!uitslag){view.innerHTML=`<div class="drop" style="cursor:default"><img src="${foto}" alt="Jouw foto"></div>
+ ${fout?`<div class="note" style="border:2px solid var(--sun)"><span>${esc(fout)}</span></div>`:''}
+ <div class="note">${shield()}<span>Bij <b>Herken</b> gaat alleen deze foto naar Pl@ntNet, een dienst van Franse onderzoekers. Geen naam, geen plek. Zij bewaren de foto niet.</span></div>
+ <button class="btn" type="button" id="herken">Herken deze plant</button><button class="btn ghost" type="button" id="opnieuw">Andere foto</button>`;return}
+ if(!uitslag.length){view.innerHTML=`<div class="calm"><b>Niet herkend</b>Probeer een foto van dichtbij, met één blad of bloem in beeld.</div><button class="btn" type="button" id="opnieuw">Nieuwe foto</button><button class="btn ghost" type="button" id="kies">Ik weet de naam al</button>`;return}
+ const [eerste,...rest]=uitslag,pct=Math.round(eerste.score*100);
+ const zeker=pct>=60?'Vrij zeker':pct>=30?'Twijfel':'Erg onzeker';
+ view.innerHTML=`<div class="match"><div style="display:flex;gap:14px;align-items:center"><img src="${foto}" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:14px"><div><span style="color:var(--soft)">Waarschijnlijk</span><h3 style="margin:0;font-size:26px;line-height:1.1">${esc(eerste.naam)}</h3><span style="color:var(--soft);font-size:14px">${esc(eerste.wet)}</span></div></div>
+ <div class="bar"><i style="width:${pct}%"></i></div><span style="color:var(--soft);font-size:15px">${zeker} (${pct}%)</span>
+ ${eerste.soort?`<p style="margin:12px 0 4px">${esc(LIB[eerste.soort].kort)}</p>`:`<p style="margin:12px 0 4px;color:var(--soft)">Deze plant staat nog niet in ons lijstje met simpele uitleg.</p>`}
+ ${rest.map((r,i)=>`<button type="button" class="other" data-alt="${i+1}" style="width:100%;border:0;border-top:1px solid var(--line);background:none;text-align:start"><span>Of misschien: ${esc(r.naam)}</span><span>${Math.round(r.score*100)}%</span></button>`).join('')}</div>
+ <button class="btn" type="button" data-bewaar="0">Ja, zet in mijn tuin</button><button class="btn ghost" type="button" id="opnieuw">Nee, opnieuw proberen</button>`;
+}
+function shield(){return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--leaf)" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>`}
+function maandRij(p){
+ const on=new Set(info(p).taken.flatMap(t=>t.m));
+ return `<div class="year">${M.map((m,i)=>`<i class="${on.has(i+1)?'on':''}${i+1===mon?' now':''}">${m[0].toUpperCase()}</i>`).join('')}</div>`;
+}
+function openSheet(h){$('sheetBody').innerHTML=h;$('sheet').classList.add('open');const b=$('sheetBody').querySelector('button,input');b&&b.focus()}
+function closeSheet(){$('sheet').classList.remove('open')}
+function taskSheet(key){
+ const x=takenNu().find(y=>y.key===key);if(!x)return;
+ openSheet(`<span style="color:var(--soft)">${esc(info(x.p).naam)}</span><h3>${esc(x.t.wat)}</h3><ol class="steps">${x.t.stappen.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+ <button class="btn" type="button" data-tick="${key}" data-close="1">${done[key]?'Toch nog niet gedaan':'Klaar, afvinken'}</button><button class="btn ghost" type="button" data-close="1">Sluiten</button>`);
+}
+function plantSheet(id){
+ const p=tuin.find(q=>q.id===id);if(!p)return;const s=info(p);
+ openSheet(`<div style="display:flex;gap:14px;align-items:center">${p.foto?`<img src="${p.foto}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:16px">`:art(p.soort,72)}<div><h3>${esc(s.naam)}</h3><span style="color:var(--soft);font-size:14px">${esc(s.latijn)}</span></div></div>
+ <p>${esc(s.kort)}</p>
+ ${s.taken.length?`<div class="facts"><div><b>Zon</b>${esc(s.zon)}</div><div><b>Water</b>${esc(s.water)}</div><div><b>Voeding</b>${esc(s.voeding)}</div></div>
+ <b>Wanneer iets doen</b>${maandRij(p)}
+ <ul class="jobs">${s.taken.map(t=>`<li>${esc(t.wat)}: ${t.m.map(m=>MF[m-1]).join(' en ')}</li>`).join('')}</ul>`:''}
+ <button class="btn ghost" type="button" data-close="1">Sluiten</button>
+ <button type="button" data-weg="${p.id}" style="border:0;background:none;color:var(--soft);margin-top:12px;min-height:44px;width:100%">Plant uit mijn tuin halen</button>`);
+}
+function kiesSheet(){
+ openSheet(`<h3>Welke plant is het?</h3><div class="grid" style="margin-top:12px">${Object.keys(LIB).map(k=>`<button type="button" class="plant" data-kies="${k}"><div class="pic">${art(k,80)}</div><b>${esc(LIB[k].naam)}</b></button>`).join('')}</div><button class="btn ghost" type="button" data-close="1">Sluiten</button>`);
+}
+function instellingen(){
+ openSheet(`<h3>Instellingen</h3>
+ <b>Jouw gegevens</b><ol class="steps"><li>Je planten, foto's en klusjes staan alleen op deze telefoon.</li><li>Geen account, geen reclame, niemand die meekijkt.</li><li>Alleen als jij op Herken tikt, gaat die ene foto naar Pl@ntNet. Zonder naam of plek.</li></ol>
+ <label for="sleutel"><b>Pl@ntNet-sleutel</b><br><span style="color:var(--soft);font-size:15px">Nodig voor het herkennen. Je vindt hem op my.plantnet.org. Hij blijft op deze telefoon.</span></label>
+ <input id="sleutel" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(sleutel)}" style="width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:8px">
+ <button class="btn" type="button" id="bewaarSleutel">Sleutel bewaren</button>
+ <b style="display:block;margin-top:24px">Reservekopie</b><span style="color:var(--soft);font-size:15px">Zonder account staat je tuin alleen op deze telefoon. Bewaar af en toe een kopie, bijvoorbeeld in Bestanden of iCloud.</span>
+ <button class="btn ghost" type="button" id="kopie">Reservekopie maken</button>
+ <label class="btn ghost" for="terug" style="display:grid;place-items:center">Reservekopie terugzetten</label>
+ <button class="btn ghost" type="button" data-close="1" style="margin-top:24px">Sluiten</button>`);
+}
+function bestand(naam,type,inhoud){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([inhoud],{type}));a.download=naam;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+// Agenda: elk klusje als jaarlijks terugkerende afspraak op de 1e van de maand, met een seintje om 9 uur.
+function agenda(){
+ const p2=n=>String(n).padStart(2,'0'),stamp=now.getUTCFullYear()+p2(now.getUTCMonth()+1)+p2(now.getUTCDate())+'T000000Z';
+ const icsEsc=s=>String(s).replace(/\\/g,'\\\\').replace(/[,;]/g,c=>'\\'+c).replace(/\n/g,'\\n');
+ const fold=l=>{let o='';while(l.length>74){o+=l.slice(0,74)+'\r\n ';l=l.slice(74)}return o+l};
+ const ev=[];
+ tuin.forEach(p=>info(p).taken.forEach(t=>t.m.forEach(m=>{
+  const j=m>=mon?yr:yr+1,d=`${j}${p2(m)}01`,e=new Date(j,m-1,2),d2=`${e.getFullYear()}${p2(e.getMonth()+1)}${p2(e.getDate())}`;
+  ev.push(['BEGIN:VEVENT',`UID:tuin-${p.id}-${t.id}-${m}@mijntuin`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${d2}`,'RRULE:FREQ=YEARLY',
+   `SUMMARY:${icsEsc('Tuin: '+info(p).naam+' - '+t.wat.toLowerCase())}`,`DESCRIPTION:${icsEsc('Ergens deze maand.\n'+t.stappen.map((s,i)=>(i+1)+'. '+s).join('\n'))}`,
+   'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(t.wat)}`,'TRIGGER:PT9H','END:VALARM','END:VEVENT'].map(fold).join('\r\n'));
+ })));
+ if(!ev.length)return melding('Er zijn nog geen klusjes om in je agenda te zetten.');
+ bestand('tuinklusjes.ics','text/calendar',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mijn tuin//NL','CALSCALE:GREGORIAN','X-WR-CALNAME:Tuin',...ev,'END:VCALENDAR'].join('\r\n'));
+ openSheet(`<h3>Bijna klaar</h3><ol class="steps"><li>Je iPhone vraagt of je de afspraken wilt toevoegen.</li><li>Tik op <b>Voeg alles toe</b>.</li><li>Je krijgt nu elk jaar op tijd een seintje. Plant erbij gezet? Doe dit dan nog een keer.</li></ol><button class="btn ghost" type="button" data-close="1">Sluiten</button>`);
+}
+async function herken(knop){
+ if(!sleutel){fout='Vul eerst je Pl@ntNet-sleutel in bij Instellingen (rechtsboven).';return toevoegen()}
+ knop.textContent='Even kijken...';knop.disabled=true;fout='';
+ try{
+  const blob=await (await fetch(foto)).blob(),fd=new FormData();
+  fd.append('images',blob,'plant.jpg');fd.append('organs','auto');
+  const r=await fetch(`https://my-api.plantnet.org/v2/identify/all?api-key=${encodeURIComponent(sleutel)}&lang=nl&nb-results=3`,{method:'POST',body:fd});
+  if(r.status===404){uitslag=[];return toevoegen()}
+  if(r.status===401||r.status===403)throw new Error('De sleutel klopt niet, of deze website staat nog niet bij Pl@ntNet aangemeld.');
+  if(r.status===429)throw new Error('Je hebt vandaag al heel veel herkend. Morgen kan het weer.');
+  if(!r.ok)throw new Error('Pl@ntNet gaf een fout ('+r.status+'). Probeer het later nog eens.');
+  const j=await r.json();
+  uitslag=(j.results||[]).slice(0,3).map(x=>{const wet=x.species.scientificNameWithoutAuthor,soort=zoekSoort(wet),cn=(x.species.commonNames||[])[0];
+   return {score:x.score,wet,soort,naam:soort?LIB[soort].naam:(cn?cn[0].toUpperCase()+cn.slice(1):wet)}});
+ }catch(e){fout=e.message&&!/fetch|network|load/i.test(e.message)?e.message:'Geen verbinding met Pl@ntNet. Heb je internet?';uitslag=null}
+ toevoegen();
+}
+function nieuwePlant(p){p.id='p'+Date.now();tuin.push(p);save();foto=null;uitslag=null;fout='';go('planten');setTimeout(()=>plantSheet(p.id),50)}
+let lastTick=null;
+function melding(t,undo){$('toastText').textContent=t;$('undo').hidden=!undo;$('toast').classList.add('show');clearTimeout(melding.t);melding.t=setTimeout(()=>$('toast').classList.remove('show'),4000)}
+function tick(key){
+ if(done[key]){delete done[key];save();render();return}
+ done[key]=Date.now();save();lastTick=key;render();melding('Afgevinkt',true);
+}
+let cur='vandaag';
+function render(){
+ ['vandaag','planten','toevoegen'].forEach(v=>{const b=$('nav-'+v);if(v===cur)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ if(cur==='vandaag')vandaag();else if(cur==='planten')planten();else toevoegen();
+}
+function go(v){cur=v;if(v!=='toevoegen'){foto=null;uitslag=null;fout=''}render();window.scrollTo(0,0)}
+
+$('date').textContent=now.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.go)return go(t.dataset.go);
+ if(t.dataset.tick){tick(t.dataset.tick);if(t.dataset.close)closeSheet();return}
+ if(t.dataset.open)return taskSheet(t.dataset.open);
+ if(t.dataset.plant)return plantSheet(t.dataset.plant);
+ if(t.dataset.kies){closeSheet();return nieuwePlant({soort:t.dataset.kies,foto:klein})}
+ if(t.dataset.alt){const i=+t.dataset.alt;[uitslag[0],uitslag[i]]=[uitslag[i],uitslag[0]];return toevoegen()}
+ if(t.dataset.bewaar){const u=uitslag[0];return nieuwePlant(u.soort?{soort:u.soort,foto:klein}:{soort:'eigen',naam:u.naam,latijn:u.wet,foto:klein})}
+ if(t.dataset.weg){if(t.dataset.sure){tuin=tuin.filter(p=>p.id!==t.dataset.weg);save();closeSheet();render()}else{t.dataset.sure=1;t.textContent='Zeker weten? Tik nog een keer';t.style.color='#c0392b'}return}
+ if(t.dataset.close)return closeSheet();
+ if(t.id==='herken')return herken(t);
+ if(t.id==='kies')return kiesSheet();
+ if(t.id==='opnieuw'){foto=null;uitslag=null;fout='';return render()}
+ if(t.id==='voorbeeld'){tuin=VOORBEELD.map((s,i)=>({id:'v'+i,soort:s}));save();return render()}
+ if(t.id==='agenda')return agenda();
+ if(t.id==='undo'){if(lastTick){delete done[lastTick];save();render()}$('toast').classList.remove('show');return}
+ if(t.id==='privBtn')return instellingen();
+ if(t.id==='bewaarSleutel'){sleutel=$('sleutel').value.trim();store.set('tuin-sleutel',sleutel);closeSheet();return melding('Sleutel bewaard')}
+ if(t.id==='kopie')return bestand('mijn-tuin-kopie.json','application/json',JSON.stringify({tuin,done}));
+});
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&e.target.classList.contains('drop'))$('photo').click()});
+$('photo').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;
+ const img=new Image(),url=URL.createObjectURL(f);
+ // Verklein de foto: kleiner bewaren, en de plaatsgegevens uit de foto gaan er zo ook af
+ img.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,1024/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.7);const k2=Math.min(1,400/Math.max(img.width,img.height)),c2=document.createElement('canvas');c2.width=img.width*k2;c2.height=img.height*k2;c2.getContext('2d').drawImage(img,0,0,c2.width,c2.height);klein=c2.toDataURL('image/jpeg',.75);URL.revokeObjectURL(url);uitslag=null;fout='';cur='toevoegen';render()};
+ img.src=url;e.target.value='';
+});
+$('terug').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());if(!Array.isArray(d.tuin))throw 0;tuin=d.tuin;done=d.done||{};save();closeSheet();go('vandaag');melding('Je tuin is teruggezet')}catch(x){melding('Dit bestand is geen reservekopie van je tuin')}
+ e.target.value='';
+});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+}
+</script>
+
+</body>
+</html>
